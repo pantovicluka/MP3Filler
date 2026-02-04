@@ -6,13 +6,30 @@ class FileBrowser(QtWidgets.QLabel):
 
     def __init__(self, parent = None):
         super().__init__(parent)
-
         self._file_path = None
 
-        self.setText("Drop files here or browse using the button below")
+        self.setText("Drop MP3 File Here")
         self.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        self.setStyleSheet("QLabel { border: 2px solid black; border-radius: 0px; padding: 15px; color: black; font-size: 15px; }")
+        self.setFixedHeight(100)
         self.setAcceptDrops(True)
+
+        self.default_style = """
+            QLabel {
+                border: 2px dashed #444;
+                border-radius: 10px;
+                background-color: #252525;
+                color: #888;
+                font-size: 13px;
+            }"""
+
+        self.active_style = """
+            QLabel {
+                border: 2px dashed #007aff;
+                background-color: #2a2a2a;
+                color: #007aff;
+            }"""
+
+        self.setStyleSheet(self.default_style)
 
     @property
     def file_path(self):
@@ -20,26 +37,25 @@ class FileBrowser(QtWidgets.QLabel):
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
-            event.acceptProposedAction()
-        else:
-            event.ignore()
+            url = event.mimeData().urls()[0].toLocalFile()
+            if url.lower().endswith(".mp3"):
+                self.setStyleSheet(self.active_style)
+                event.acceptProposedAction()
+                return
+
+        event.ignore()
+
+    def dragLeaveEvent(self, event):
+        self.setStyleSheet(self.default_style)
 
     def dropEvent(self, event):
-        if not event.mimeData().hasUrls():
-            event.ignore()
-            return
-
-        if self.file_path is not None:
-            event.ignore()
-            return
-
+        self.setStyleSheet(self.default_style)
         path_str = event.mimeData().urls()[0].toLocalFile()
-        path = Path(path_str)
 
-        if path.exists() and path_str[-4:] == ".mp3":
-            event.acceptProposedAction()
+        if path_str.lower().endswith(".mp3"):
             self._file_path = path_str
             self.file_dropped.emit(path_str)
-            self.setText(path_str)
-        else:
-            event.ignore()
+            display_name = Path(path_str).name
+            self.setText(display_name)
+            self.setStyleSheet(self.default_style)
+            event.acceptProposedAction()
